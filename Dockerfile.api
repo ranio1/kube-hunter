@@ -1,0 +1,32 @@
+FROM python:3.9-slim
+
+WORKDIR /workspace
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y \
+    gcc \
+    python3-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy requirements first for better layer caching
+COPY requirements.txt api/requirements.txt ./
+
+# Install Python dependencies
+RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r api/requirements.txt
+
+# Copy the entire project
+COPY . .
+
+# Make kube-hunter.py executable
+RUN chmod +x kube-hunter.py
+
+# Expose the API port
+EXPOSE 5000
+
+# Set environment variables
+ENV PYTHONPATH=/workspace
+ENV FLASK_APP=api/app.py
+
+# Run the Flask application
+CMD ["python", "api/app.py"]
